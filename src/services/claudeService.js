@@ -1,4 +1,7 @@
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "";
+
 function buildCatalogSummary(shows = [], state = {}) {
   if (!Array.isArray(shows) || shows.length === 0) {
     return "No shows are currently loaded in the catalog state.";
@@ -100,7 +103,7 @@ export async function askClaudeChat(
     catalogData
   );
 
-  const response = await fetch("/api/chat", {
+  const response = await fetch(`${API_BASE_URL}/api/chat`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -135,7 +138,7 @@ export async function askClaudeAboutShow(
     throw new Error("No show was selected.");
   }
 
-  const response = await fetch("/api/show-info", {
+  const response = await fetch(`${API_BASE_URL}/api/show-info`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
