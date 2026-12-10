@@ -1,5 +1,6 @@
+
 import { useState } from "react";
-import { askClaudeChat } from "../services/claudeService";
+import { askClaudeAboutShow } from "../services/claudeService";
 
 export function AiShowAssistant({ show }) {
   const [loading, setLoading] = useState(false);
@@ -8,11 +9,20 @@ export function AiShowAssistant({ show }) {
 
   async function handleFetchInsight() {
     if (!show) return;
+
     setLoading(true);
     setError(null);
+    setInsight("");
+
     try {
-      const prompt = `Provide two short points about "${show.title}": 1. Target audience. 2. A key reason to watch. Summary: ${show.summary}`;
-      const res = await askClaudeChat([{ role: "user", content: prompt }]);
+      const prompt = `Provide two short points about "${show.title || show.name}":
+1. Target audience.
+2. A key reason to watch.
+
+Summary: ${show.summary || "No summary available."}`;
+
+      const res = await askClaudeAboutShow(show, prompt);
+
       setInsight(res);
     } catch (err) {
       setError(err.message);
@@ -24,6 +34,7 @@ export function AiShowAssistant({ show }) {
   return (
     <div className="panel" style={{ marginTop: "16px" }}>
       <h2>Claude AI Assistant</h2>
+
       <button
         type="button"
         className="primary"
@@ -38,8 +49,15 @@ export function AiShowAssistant({ show }) {
           {error}
         </div>
       )}
+
       {insight && (
-        <div style={{ marginTop: "12px", whiteSpace: "pre-line", lineHeight: "1.5" }}>
+        <div
+          style={{
+            marginTop: "12px",
+            whiteSpace: "pre-line",
+            lineHeight: "1.5",
+          }}
+        >
           {insight}
         </div>
       )}

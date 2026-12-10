@@ -1,62 +1,186 @@
+
 import { useEffect, useRef, useState } from "react";
 import { askClaudeChat } from "../services/claudeService";
 
 function FilmClapperIcon() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
+    <span
+      style={{
+        fontSize: "26px",
+        lineHeight: 1,
+      }}
       aria-hidden="true"
     >
-      <path
-        d="M4 10H20V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V10Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-      />
-      <path
-        d="M4 10L6.5 4.5L10.5 6.2L8 10H4Z"
-        fill="currentColor"
-        fillOpacity="0.22"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M11 10L13.5 4.5L17.5 6.2L15 10H11Z"
-        fill="currentColor"
-        fillOpacity="0.22"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M15 10L17.5 4.5L21 6L18.8 10H15Z"
-        fill="currentColor"
-        fillOpacity="0.22"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path d="M10.5 13L15 15.5L10.5 18V13Z" fill="currentColor" />
-    </svg>
+      ✨
+    </span>
   );
 }
+// ============================================
+// 1. FORMATTED TEXT
+// ============================================
 
-function FormattedMessageText({ text }) {
+function FormattedText({ text }) {
   const parts = text.split(/(\*\*.*?\*\*)/g);
+
   return (
     <>
       {parts.map((part, i) => {
         if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
           return <strong key={i}>{part.slice(2, -2)}</strong>;
         }
+
         return <span key={i}>{part}</span>;
       })}
     </>
   );
 }
+
+// ============================================
+// 2. CODE BLOCK WITH COPY BUTTON
+// ============================================
+
+function CodeBlockMessage({ code, language }) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+
+      setTimeout(() => {
+        setCopied(false);
+      }, 2000);
+    } catch (error) {
+      console.error("Could not copy code:", error);
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        minWidth: 0,
+        margin: "12px 0",
+        borderRadius: "10px",
+        overflow: "hidden",
+        backgroundColor: "#17221e",
+        border: "1px solid #34483e",
+        boxSizing: "border-box",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "9px 12px",
+          backgroundColor: "#26382f",
+          color: "#faf7f0",
+          borderBottom: "1px solid #405347",
+        }}
+      >
+        <span
+          style={{
+            fontSize: "11px",
+            fontWeight: 700,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+          }}
+        >
+          {language || "CODE"}
+        </span>
+
+        <button
+          type="button"
+          onClick={handleCopy}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "5px",
+            padding: "5px 9px",
+            borderRadius: "6px",
+            border: "1px solid #607468",
+            backgroundColor: "transparent",
+            color: "#faf7f0",
+            fontSize: "11px",
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          {copied ? "✓ Copied!" : "Copy code"}
+        </button>
+      </div>
+
+      <pre
+        style={{
+          margin: 0,
+          padding: "14px",
+          overflowX: "auto",
+          color: "#e5eee8",
+          fontSize: "12px",
+          lineHeight: 1.7,
+          fontFamily: "monospace",
+          whiteSpace: "pre",
+          tabSize: 2,
+        }}
+      >
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+// ============================================
+// 3. MESSAGE FORMATTER
+// ============================================
+
+function FormattedMessageText({ text }) {
+  const codePattern = /```([a-zA-Z0-9_+-]*)[ \t]*\r?\n([\s\S]*?)```/g;
+
+  const parts = [];
+  let lastIndex = 0;
+  let match;
+  let key = 0;
+
+  while ((match = codePattern.exec(text)) !== null) {
+    const normalText = text.slice(lastIndex, match.index);
+
+    if (normalText) {
+      parts.push(
+        <span key={key++}>
+          <FormattedText text={normalText} />
+        </span>
+      );
+    }
+
+    parts.push(
+      <CodeBlockMessage
+        key={key++}
+        language={match[1] || "code"}
+        code={match[2].replace(/\n$/, "")}
+      />
+    );
+
+    lastIndex = codePattern.lastIndex;
+  }
+
+  const remainingText = text.slice(lastIndex);
+
+  if (remainingText) {
+    parts.push(
+      <span key={key++}>
+        <FormattedText text={remainingText} />
+      </span>
+    );
+  }
+
+  return <>{parts}</>;
+}
+
+// ============================================
+// 4. FLOATING AI WIDGET
+// ============================================
 
 export function FloatingAiWidget({
   shows = [],
@@ -65,28 +189,41 @@ export function FloatingAiWidget({
   onOpenShow,
 }) {
   const [isOpen, setIsOpen] = useState(false);
+
   const [messages, setMessages] = useState([
     {
       role: "assistant",
       content:
-        "Welcome to the screening room. Ask me how the catalog works, for show picks, or about Hussein who built this React app.",
+        "Welcome to the screening room! I'm Marquee AI, created by Jean d'Amour Irasubiza. Ask me how the catalog works, discover shows, or get help using the application.",
     },
   ]);
+
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
     if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      messagesEndRef.current?.scrollIntoView({
+        behavior: "smooth",
+      });
     }
   }, [messages, loading, isOpen]);
 
   async function handleSend(e) {
     e.preventDefault();
+
     if (!input.trim() || loading) return;
 
-    const nextMessages = [...messages, { role: "user", content: input.trim() }];
+    const nextMessages = [
+      ...messages,
+      {
+        role: "user",
+        content: input.trim(),
+      },
+    ];
+
     setMessages(nextMessages);
     setInput("");
     setLoading(true);
@@ -96,15 +233,26 @@ export function FloatingAiWidget({
         role,
         content,
       }));
+
       const reply = await askClaudeChat(apiMessages, {
         shows: shows,
         sortBy: sortBy,
       });
-      setMessages([...nextMessages, { role: "assistant", content: reply }]);
+
+      setMessages([
+        ...nextMessages,
+        {
+          role: "assistant",
+          content: reply,
+        },
+      ]);
     } catch (err) {
       setMessages([
         ...nextMessages,
-        { role: "assistant", content: err.message },
+        {
+          role: "assistant",
+          content: err.message,
+        },
       ]);
     } finally {
       setLoading(false);
@@ -125,8 +273,8 @@ export function FloatingAiWidget({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          aria-label="Open Cinema AI Assistant"
-          title="Ask the Show Assistant"
+          aria-label="Open Marquee AI Assistant"
+          title="Ask Marquee AI"
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -155,6 +303,7 @@ export function FloatingAiWidget({
           >
             <FilmClapperIcon />
           </span>
+
           <span>Ask Marquee AI</span>
         </button>
       ) : (
@@ -182,17 +331,32 @@ export function FloatingAiWidget({
               justifyContent: "space-between",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+              }}
+            >
               <FilmClapperIcon />
+
               <div>
-                <div style={{ fontWeight: 700, fontSize: "14px", lineHeight: 1.2 }}>
+                <div
+                  style={{
+                    fontWeight: 700,
+                    fontSize: "14px",
+                    lineHeight: 1.2,
+                  }}
+                >
                   Marquee AI Concierge
                 </div>
+
                 <div style={{ fontSize: "11px", opacity: 0.82 }}>
                   Catalog &amp; Show Guide
                 </div>
               </div>
             </div>
+
             <button
               type="button"
               onClick={() => setIsOpen(false)}
@@ -225,12 +389,14 @@ export function FloatingAiWidget({
           >
             {messages.map((msg, idx) => {
               const isUser = msg.role === "user";
+
               return (
                 <div
                   key={idx}
                   style={{
                     alignSelf: isUser ? "flex-end" : "flex-start",
                     maxWidth: "86%",
+                    minWidth: 0,
                     padding: "10px 13px",
                     borderRadius: isUser
                       ? "14px 14px 4px 14px"
@@ -240,12 +406,15 @@ export function FloatingAiWidget({
                     border: isUser ? "none" : "1px solid #e0d8c8",
                     lineHeight: 1.5,
                     whiteSpace: "pre-line",
+                    overflowWrap: "anywhere",
+                    boxSizing: "border-box",
                   }}
                 >
                   <FormattedMessageText text={msg.content} />
                 </div>
               );
             })}
+
             {loading && (
               <div
                 style={{
@@ -257,9 +426,10 @@ export function FloatingAiWidget({
                   fontSize: "12.5px",
                 }}
               >
-                Cueing up an answer...
+                Thinking...
               </div>
             )}
+
             <div ref={messagesEndRef} />
           </div>
 
@@ -277,9 +447,10 @@ export function FloatingAiWidget({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Marquee AI About shows, or Hussein..."
+              placeholder="Ask Marquee AI about movies, TV shows, or the catalog..."
               style={{
                 flex: 1,
+                minWidth: 0,
                 padding: "9px 12px",
                 borderRadius: "999px",
                 border: "1px solid #cfc5b2",
@@ -289,6 +460,7 @@ export function FloatingAiWidget({
                 outline: "none",
               }}
             />
+
             <button
               type="submit"
               disabled={loading}
@@ -303,7 +475,7 @@ export function FloatingAiWidget({
                 cursor: loading ? "not-allowed" : "pointer",
               }}
             >
-              Send
+             Ask Marquee
             </button>
           </form>
         </div>
