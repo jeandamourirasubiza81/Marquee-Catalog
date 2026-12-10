@@ -1,5 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { askClaudeChat } from "../services/claudeService";
 
 function FilmClapperIcon() {
@@ -15,23 +17,184 @@ function FilmClapperIcon() {
     </span>
   );
 }
+
 // ============================================
-// 1. FORMATTED TEXT
+// 1. FORMATTED TEXT WITH MARKDOWN
 // ============================================
 
 function FormattedText({ text }) {
-  const parts = text.split(/(\*\*.*?\*\*)/g);
-
   return (
-    <>
-      {parts.map((part, i) => {
-        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-          return <strong key={i}>{part.slice(2, -2)}</strong>;
-        }
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        p: ({ children }) => (
+          <p
+            style={{
+              margin: "0 0 10px",
+              lineHeight: 1.6,
+            }}
+          >
+            {children}
+          </p>
+        ),
 
-        return <span key={i}>{part}</span>;
-      })}
-    </>
+        h1: ({ children }) => (
+          <h3 style={{ fontSize: "18px", margin: "12px 0 8px" }}>
+            {children}
+          </h3>
+        ),
+
+        h2: ({ children }) => (
+          <h3 style={{ fontSize: "16px", margin: "12px 0 8px" }}>
+            {children}
+          </h3>
+        ),
+
+        h3: ({ children }) => (
+          <h4 style={{ fontSize: "14px", margin: "10px 0 6px" }}>
+            {children}
+          </h4>
+        ),
+
+        strong: ({ children }) => (
+          <strong style={{ fontWeight: 700 }}>
+            {children}
+          </strong>
+        ),
+
+        em: ({ children }) => <em>{children}</em>,
+
+        ul: ({ children }) => (
+          <ul style={{ paddingLeft: "20px", margin: "8px 0" }}>
+            {children}
+          </ul>
+        ),
+
+        ol: ({ children }) => (
+          <ol style={{ paddingLeft: "20px", margin: "8px 0" }}>
+            {children}
+          </ol>
+        ),
+
+        li: ({ children }) => (
+          <li style={{ marginBottom: "5px" }}>
+            {children}
+          </li>
+        ),
+
+        table: ({ children }) => (
+          <div
+            style={{
+              width: "100%",
+              overflowX: "auto",
+              margin: "12px 0",
+            }}
+          >
+            <table
+              style={{
+                width: "100%",
+                minWidth: "280px",
+                borderCollapse: "collapse",
+                fontSize: "12px",
+                textAlign: "left",
+              }}
+            >
+              {children}
+            </table>
+          </div>
+        ),
+
+        thead: ({ children }) => (
+          <thead style={{ backgroundColor: "#1b4d3e" }}>
+            {children}
+          </thead>
+        ),
+
+        th: ({ children }) => (
+          <th
+            style={{
+              padding: "9px",
+              color: "#faf7f0",
+              border: "1px solid #cfc5b2",
+              fontWeight: 700,
+            }}
+          >
+            {children}
+          </th>
+        ),
+
+        td: ({ children }) => (
+          <td
+            style={{
+              padding: "9px",
+              border: "1px solid #ded6c6",
+              verticalAlign: "top",
+            }}
+          >
+            {children}
+          </td>
+        ),
+
+        tr: ({ children }) => (
+          <tr style={{ backgroundColor: "#faf7f0" }}>
+            {children}
+          </tr>
+        ),
+
+        blockquote: ({ children }) => (
+          <blockquote
+            style={{
+              margin: "10px 0",
+              paddingLeft: "12px",
+              borderLeft: "3px solid #1b4d3e",
+              color: "#5c574e",
+            }}
+          >
+            {children}
+          </blockquote>
+        ),
+
+        a: ({ children, href }) => (
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            style={{
+              color: "#1b4d3e",
+              textDecoration: "underline",
+            }}
+          >
+            {children}
+          </a>
+        ),
+
+        hr: () => (
+          <hr
+            style={{
+              border: 0,
+              borderTop: "1px solid #ded6c6",
+              margin: "12px 0",
+            }}
+          />
+        ),
+
+        code: ({ children }) => (
+          <code
+            style={{
+              backgroundColor: "#e5dfd2",
+              padding: "2px 5px",
+              borderRadius: "4px",
+              fontSize: "12px",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {children}
+          </code>
+        ),
+      }}
+    >
+      {text}
+    </ReactMarkdown>
   );
 }
 
@@ -136,7 +299,8 @@ function CodeBlockMessage({ code, language }) {
 // ============================================
 
 function FormattedMessageText({ text }) {
-  const codePattern = /```([a-zA-Z0-9_+-]*)[ \t]*\r?\n([\s\S]*?)```/g;
+  const codePattern =
+    /```([a-zA-Z0-9_+-]*)[ \t]*\r?\n([\s\S]*?)```/g;
 
   const parts = [];
   let lastIndex = 0;
@@ -148,9 +312,9 @@ function FormattedMessageText({ text }) {
 
     if (normalText) {
       parts.push(
-        <span key={key++}>
+        <div key={key++}>
           <FormattedText text={normalText} />
-        </span>
+        </div>
       );
     }
 
@@ -169,9 +333,9 @@ function FormattedMessageText({ text }) {
 
   if (remainingText) {
     parts.push(
-      <span key={key++}>
+      <div key={key++}>
         <FormattedText text={remainingText} />
-      </span>
+      </div>
     );
   }
 
@@ -405,7 +569,6 @@ export function FloatingAiWidget({
                     color: isUser ? "#faf7f0" : "#1c1b18",
                     border: isUser ? "none" : "1px solid #e0d8c8",
                     lineHeight: 1.5,
-                    whiteSpace: "pre-line",
                     overflowWrap: "anywhere",
                     boxSizing: "border-box",
                   }}
@@ -475,7 +638,7 @@ export function FloatingAiWidget({
                 cursor: loading ? "not-allowed" : "pointer",
               }}
             >
-             Ask Marquee
+              Ask Marquee
             </button>
           </form>
         </div>
